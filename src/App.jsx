@@ -5,7 +5,7 @@ import AISuggestions from './components/AISuggestions'
 import GigManager from './components/GigManager'
 import Settings from './components/Settings'
 import Export from './components/Export'
-import { DollarSign, TrendingUp, Shield, Heart, Settings as SettingsIcon, Download } from 'lucide-react'
+import { DollarSign, Settings as SettingsIcon, Download } from 'lucide-react'
 
 function getValidNumber(val) {
   const n = parseFloat(val)
@@ -24,56 +24,37 @@ function App() {
   const [gigs, setGigs] = useState([])
   const [monthlyIncome, setMonthlyIncome] = useState(0)
 
-  // Load settings and gigs from localStorage on component mount
   useEffect(() => {
     const savedSettings = localStorage.getItem('gigpay-settings')
     if (savedSettings) {
       try {
-        const parsedSettings = JSON.parse(savedSettings)
-        setSettings(parsedSettings)
-      } catch (error) {
-        console.error('Error parsing saved settings:', error)
+        setSettings(JSON.parse(savedSettings))
+      } catch (e) {
+        console.error('Invalid settings:', e)
       }
     }
 
     const savedGigs = localStorage.getItem('gigpay-gigs')
-    console.log('Loading saved gigs from localStorage:', savedGigs)
     if (savedGigs) {
       try {
         const parsedGigs = JSON.parse(savedGigs)
-        console.log('Parsed gigs:', parsedGigs)
         setGigs(parsedGigs)
-        
-        // Calculate monthly income from saved gigs
-        const currentMonth = new Date().getMonth()
-        const currentYear = new Date().getFullYear()
-        
-        const monthlyIncome = parsedGigs
-          .filter(gig => {
-            const gigDate = new Date(gig.date)
-            return gigDate.getMonth() === currentMonth && gigDate.getFullYear() === currentYear
-          })
-          .reduce((total, gig) => total + getValidNumber(gig.amount), 0)
-        
-        console.log('Calculated monthly income from saved gigs:', monthlyIncome)
-        setMonthlyIncome(monthlyIncome)
-        handleCalculateBudget(monthlyIncome)
-      } catch (error) {
-        console.error('Error parsing saved gigs:', error)
+      } catch (e) {
+        console.error('Invalid gigs:', e)
       }
     }
   }, [])
 
-  // Recalculate budget whenever gigs or settings change
   useEffect(() => {
     const currentMonth = new Date().getMonth()
     const currentYear = new Date().getFullYear()
     const monthlyIncome = gigs
       .filter(gig => {
-        const gigDate = new Date(gig.date)
-        return gigDate.getMonth() === currentMonth && gigDate.getFullYear() === currentYear
+        const date = new Date(gig.date)
+        return date.getMonth() === currentMonth && date.getFullYear() === currentYear
       })
       .reduce((total, gig) => total + getValidNumber(gig.amount), 0)
+
     setMonthlyIncome(monthlyIncome)
     handleCalculateBudget(monthlyIncome)
   }, [gigs, settings])
@@ -90,22 +71,12 @@ function App() {
     setBudgetData(budget)
   }
 
-  const handleIncomeUpdate = (income) => {
-    setMonthlyIncome(income)
-    // Always calculate budget, even if income is 0
-    handleCalculateBudget(income)
-  }
-
   const handleSettingsChange = (newSettings) => {
     setSettings(newSettings)
-    if (monthlyIncome > 0) {
-      handleCalculateBudget(monthlyIncome)
-    }
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
       <header className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <div className="flex items-center justify-between">
@@ -118,15 +89,12 @@ function App() {
                 <p className="text-sm text-gray-600">Smart budgeting for freelancers</p>
               </div>
             </div>
-            
-            {/* Navigation */}
+
             <nav className="flex items-center space-x-2">
               <button
                 onClick={() => setCurrentPage('dashboard')}
                 className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  currentPage === 'dashboard' 
-                    ? 'bg-primary-100 text-primary-700' 
-                    : 'text-gray-600 hover:text-gray-900'
+                  currentPage === 'dashboard' ? 'bg-primary-100 text-primary-700' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 Dashboard
@@ -134,25 +102,23 @@ function App() {
               <button
                 onClick={() => setCurrentPage('gigs')}
                 className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  currentPage === 'gigs' 
-                    ? 'bg-primary-100 text-primary-700' 
-                    : 'text-gray-600 hover:text-gray-900'
+                  currentPage === 'gigs' ? 'bg-primary-100 text-primary-700' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 Gigs
               </button>
               <button
                 onClick={() => setCurrentPage('settings')}
-                className={`p-2 rounded-lg text-gray-600 hover:text-gray-900 transition-colors ${
-                  currentPage === 'settings' ? 'bg-primary-100 text-primary-700' : ''
+                className={`p-2 rounded-lg transition-colors ${
+                  currentPage === 'settings' ? 'bg-primary-100 text-primary-700' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 <SettingsIcon className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setCurrentPage('export')}
-                className={`p-2 rounded-lg text-gray-600 hover:text-gray-900 transition-colors ${
-                  currentPage === 'export' ? 'bg-primary-100 text-primary-700' : ''
+                className={`p-2 rounded-lg transition-colors ${
+                  currentPage === 'export' ? 'bg-primary-100 text-primary-700' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
                 <Download className="w-5 h-5" />
@@ -162,15 +128,11 @@ function App() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-8">
         <div className="space-y-8">
           {currentPage === 'dashboard' && (
             <>
-              {/* Income Input Section */}
               <BudgetCalculator monthlyIncome={monthlyIncome} />
-
-              {/* Budget Breakdown */}
               {budgetData && (
                 <>
                   <BudgetBreakdown budgetData={budgetData} settings={settings} />
@@ -181,11 +143,7 @@ function App() {
           )}
 
           {currentPage === 'gigs' && (
-            <GigManager 
-              onIncomeUpdate={handleIncomeUpdate} 
-              gigs={gigs}
-              setGigs={setGigs}
-            />
+            <GigManager gigs={gigs} setGigs={setGigs} onIncomeUpdate={setMonthlyIncome} />
           )}
 
           {currentPage === 'settings' && (
@@ -198,7 +156,6 @@ function App() {
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="bg-white border-t border-gray-200 mt-16">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <p className="text-center text-sm text-gray-600">
@@ -210,4 +167,4 @@ function App() {
   )
 }
 
-export default App 
+export default App
